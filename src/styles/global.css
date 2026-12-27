@@ -1,9 +1,22 @@
+/* Light and dark. Follows the device until the visitor picks one. */
 :root {
-  --pink: #ffb9d0;
-  --cherry: #c4002b;
-  --green: #0a3a2c;
-  --yellow: #ffd21f;
-  --ink: #1d0610;
+  color-scheme: light dark;
+  --name-bg: light-dark(#ffb9d0, #1d0610);
+  --name: light-dark(#7d0020, #ff9dbd);
+  --work-bg: light-dark(#c4002b, #56000f);
+  --work: light-dark(#ffe3ec, #ffb3c4);
+  --writing-bg: light-dark(#0a3a2c, #04211a);
+  --writing: light-dark(#ffb9d0, #9fe5bf);
+  --contact-bg: light-dark(#ffd21f, #2b2200);
+  --contact: light-dark(#0a3a2c, #ffd21f);
+  --knight-bg: light-dark(#1d0610, #ffe3ec);
+  --knight: light-dark(#fff, #1d0610);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 *,
 *::before,
@@ -12,7 +25,7 @@
 }
 html {
   -webkit-text-size-adjust: 100%;
-  background: var(--pink);
+  background: var(--name-bg);
 }
 html.loading {
   overflow: hidden;
@@ -22,8 +35,33 @@ body {
   font: 500 clamp(1.0625rem, 1.35vw, 1.375rem) / 1.45 Archivo, 'Helvetica Neue', Arial, sans-serif;
 }
 
+/* The new theme is drawn on top of the old one, and the script opens it square by square. */
+.sweeping #knight {
+  view-transition-name: knight;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(knight) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: hold 1.3s;
+  clip-path: var(--sweep);
+}
+@keyframes hold {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+
 /* Scenes. On their own they are a normal page of full-height sections. */
 .scene {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -33,20 +71,20 @@ body {
   padding: clamp(20px, 3vw, 44px);
 }
 #top {
-  background: var(--pink);
-  color: #7d0020;
+  background: var(--name-bg);
+  color: var(--name);
 }
 #work {
-  background: var(--cherry);
-  color: #ffe3ec;
+  background: var(--work-bg);
+  color: var(--work);
 }
 #writing {
-  background: var(--green);
-  color: var(--pink);
+  background: var(--writing-bg);
+  color: var(--writing);
 }
 #contact {
-  background: var(--yellow);
-  color: var(--green);
+  background: var(--contact-bg);
+  color: var(--contact);
 }
 #knight {
   display: none;
@@ -81,8 +119,8 @@ body {
   height: var(--ch);
   padding: 0;
   border: 0;
-  background: var(--ink);
-  color: #fff;
+  background: var(--knight-bg);
+  color: var(--knight);
   font: calc(var(--cw, 80px) * 0.62) / 1 'Apple Symbols', 'Segoe UI Symbol', 'Noto Sans Symbols 2', sans-serif;
   cursor: pointer;
   will-change: transform;
@@ -92,6 +130,50 @@ body {
 }
 #knight:hover span {
   transform: translateY(-8%) rotate(-10deg);
+}
+
+.controls {
+  display: none;
+  position: absolute;
+  right: calc(clamp(20px, 3vw, 44px) - 12px);
+  bottom: calc(clamp(20px, 3vw, 44px) - 10px);
+}
+.js .controls:not(.copy),
+.stage-on .controls.copy {
+  display: flex;
+}
+.controls button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.controls button:hover [data-word] {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+[data-sound-toggle] [data-word] {
+  min-width: 5.1em;
+  text-align: left;
+}
+.controls svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.sound-on .off,
+:root:not(.sound-on) .on {
+  display: none;
+}
+[data-letter] {
+  position: relative;
 }
 
 h1,
@@ -171,12 +253,12 @@ li a:hover {
   outline-offset: 4px;
 }
 #knight:focus-visible {
-  outline-color: #fff;
+  outline-color: var(--knight);
   outline-offset: -8px;
 }
 ::selection {
-  background: var(--ink);
-  color: #fff;
+  background: var(--knight-bg);
+  color: var(--knight);
 }
 
 @media (max-width: 699px) {
@@ -185,5 +267,12 @@ li a:hover {
   }
   .note {
     max-width: 62%;
+  }
+  .controls {
+    right: 8px;
+    bottom: 8px;
+  }
+  .controls [data-word] {
+    display: none;
   }
 }

@@ -9,6 +9,9 @@ const neighbours = (cols: number, rows: number) =>
       .map(([x, y]) => y * cols + x),
   );
 
+/** The squares a knight on `from` can jump to. */
+export const jumpsFrom = (cols: number, rows: number, from: number) => neighbours(cols, rows)[from];
+
 /**
  * Looks for `count` tours that start at `home` and end one knight's move away from it, so the knight can hop
  * back. Each try follows Warnsdorff's rule (fewest onward moves first) with random tie-breaks. If the time

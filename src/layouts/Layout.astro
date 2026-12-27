@@ -39,6 +39,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <script is:inline>
       (() => {
         const root = document.documentElement;
+        root.classList.add('js');
+        try {
+          const theme = localStorage.getItem('theme');
+          if (theme) root.dataset.theme = theme;
+        } catch {}
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         root.classList.add('stage-on');
         let seen = false;

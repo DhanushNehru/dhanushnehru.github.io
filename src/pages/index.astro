@@ -1,4 +1,5 @@
 ---
+import Controls from '../components/Controls.astro';
 import CubeLoader from '../components/CubeLoader.astro';
 import Layout from '../layouts/Layout.astro';
 import { getArticles } from '../lib/feeds';
@@ -19,7 +20,7 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
     <div id="stage">
       <CubeLoader />
 
-      <section class="scene" id="top" data-color="#ffb9d0">
+      <section class="scene" id="top">
         <nav aria-label="Main">
           <a href="#work">Work</a>
           <a href="#writing">Writing</a>
@@ -31,22 +32,25 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
           ))}
         </h1>
         <p class="note">I build, break and hack systems.</p>
+        <Controls />
       </section>
 
-      <section class="scene" id="work" data-color="#c4002b">
+      <section class="scene" id="work">
         <h2>I build security tools and give the code away.</h2>
         <p class="note"><a href={GITHUB}>See it on GitHub</a></p>
+        <Controls copy />
       </section>
 
-      <section class="scene" id="writing" data-color="#0a3a2c">
+      <section class="scene" id="writing">
         <h2 class="small">I write about how things get hacked.</h2>
         <ul>
           {articles.map(a => <li><a href={a.link}>{a.title}</a></li>)}
         </ul>
         <p class="note"><a href={BLOG}>Read the blog</a><br /><a href={YOUTUBE}>Watch The Curious Guy</a></p>
+        <Controls copy />
       </section>
 
-      <section class="scene" id="contact" data-color="#ffd21f">
+      <section class="scene" id="contact">
         <h2>Find me on <a href={LINKEDIN}>LinkedIn</a>.</h2>
         <p class="note">
           Or <a href="https://chat-portfolio-dhanushnehru.netlify.app/">ask my chatbot</a>. If you like what I make, you can
@@ -54,6 +58,7 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
           <a href="https://ko-fi.com/dhanushnehru" style="white-space:nowrap">Ko-fi</a> or{' '}
           <a href="https://www.buymeacoffee.com/dhanushnehru">Buy Me a Coffee</a>.
         </p>
+        <Controls copy />
       </section>
 
       <button type="button" id="knight" aria-label="Next section"><span aria-hidden="true">♞&#xFE0E;</span></button>
@@ -62,7 +67,8 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
 </Layout>
 
 <script>
-  import { findTours } from '../lib/tour';
+  import { playNote, startSound } from '../lib/sound';
+  import { findTours, jumpsFrom } from '../lib/tour';
 
   const root = document.documentElement;
   const track = document.getElementById('track')!;
@@ -78,6 +84,7 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
   const TOUR = 1.5;
   const STEP = REST + TOUR;
   const INTRO_MS = 1300;
+  const SWEEP_MS = 1300; // light to dark and back. Matches the `hold` animation in global.css
 
   const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
 
@@ -90,23 +97,37 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
   let shown = 0; // smoothed scroll position, in screen heights
   let raf = 0;
   let intro = 1; // 0 to 1 while the first scene arrives
+  let moves: number[] = []; // where the knight could jump from its resting square
+  let peek = 0; // 0 to 1: how far those squares are open while the knight is hovered
+  let peekTo = 0;
+  let sweeping = false; // the knight is busy changing the theme
+  let sound = false;
+  let lastHop = 0;
+
+  const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : darkQuery.matches);
+  const save = (key: string, value: string) => {
+    try {
+      localStorage.setItem(key, value);
+    } catch {}
+  };
 
   const cell = (i: number) => [(i % cols) * (w / cols), Math.floor(i / cols) * (h / rows)];
 
   // One path made of every square the knight has visited. The newest few are still growing.
-  const squaresPath = (tour: number[], reached: number) => {
+  const squaresPath = (tour: number[], reached: number, open = 0) => {
     const cw = w / cols;
     const ch = h / rows;
     let d = '';
-    for (let i = 0; i < tour.length; i++) {
-      const size = clamp((reached - i) / 2.5);
-      if (size <= 0) break;
-      const [x, y] = cell(tour[i]);
+    const add = (square: number, size: number) => {
+      const [x, y] = cell(square);
       const e = size === 1 ? 0.6 : 0; // overlap finished squares so no seams show
       const sw = cw * size;
       const sh = ch * size;
       d += `M${(x + (cw - sw) / 2 - e).toFixed(1)} ${(y + (ch - sh) / 2 - e).toFixed(1)}h${(sw + 2 * e).toFixed(1)}v${(sh + 2 * e).toFixed(1)}h${(-sw - 2 * e).toFixed(1)}z`;
-    }
+    };
+    for (let i = 0; i < tour.length && reached > i; i++) add(tour[i], clamp((reached - i) / 2.5));
+    if (open > 0) moves.forEach(m => add(m, open));
     return d ? `path("${d}")` : 'inset(100%)';
   };
 
@@ -122,6 +143,19 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
     knight.style.transform = `translate(${ax + (bx - ax) * ease}px, ${ay + (by - ay) * ease - lift}px) scale(${1 + 0.12 * Math.sin(Math.PI * t)})`;
   };
 
+  const paintBrowser = (scene: number) => (themeColor.content = getComputedStyle(scenes[scene]).backgroundColor);
+
+  // Every square has a note: higher towards the top right. So each tour plays its own tune.
+  const hop = (tour: number[], reached: number, scene: number) => {
+    const i = Math.floor(reached);
+    if (i === lastHop) return;
+    lastHop = i;
+    if (!sound || i <= 0 || i >= tour.length) return;
+    const x = (tour[i] % cols) / (cols - 1);
+    const y = Math.floor(tour[i] / cols) / (rows - 1);
+    playNote(Math.round((x + 1 - y) * 7), scene, isDark(), x * 2 - 1);
+  };
+
   const draw = () => {
     const at = clamp(shown / STEP, 0, last);
     const from = Math.min(Math.floor(at), last - 1);
@@ -133,15 +167,18 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
     scenes.forEach((s, i) => {
       const clip = i === 0 ? (intro < 1 ? squaresPath(tours[last], intro * (length + 2.5)) : 'none')
         : i <= from ? 'none'
-        : i === from + 1 ? (p >= 1 ? 'none' : squaresPath(tours[from], reached))
+        : i === from + 1 ? (p >= 1 ? 'none' : squaresPath(tours[from], reached, peek))
         : 'inset(100%)';
       s.style.clipPath = clip;
     });
     if (intro < 1) placeKnight(tours[last], intro * (length + 2.5));
-    else placeKnight(tours[from], p === 0 ? 0 : reached);
+    else if (!sweeping) {
+      placeKnight(tours[from], p === 0 ? 0 : reached);
+      hop(tours[from], reached, from + 1);
+    }
 
     const current = p > 0.5 ? from + 1 : from;
-    themeColor.content = scenes[current].dataset.color!;
+    if (knight.dataset.current !== String(current)) paintBrowser(current);
     knight.setAttribute('aria-label', current === last ? 'Back to the start' : 'Next section');
     knight.dataset.current = String(current);
   };
@@ -150,8 +187,9 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
   const tick = () => {
     const diff = target() - shown;
     shown = Math.abs(diff) < 0.001 ? target() : shown + diff * 0.16;
+    peek = Math.abs(peekTo - peek) < 0.01 ? peekTo : peek + (peekTo - peek) * 0.2;
     draw();
-    raf = shown === target() ? 0 : requestAnimationFrame(tick);
+    raf = shown === target() && peek === peekTo ? 0 : requestAnimationFrame(tick);
   };
   const wake = () => {
     if (root.classList.contains('stage-on') && !raf) raf = requestAnimationFrame(tick);
@@ -183,6 +221,7 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
     cols = w < 700 ? 6 : 10;
     rows = Math.max(5, Math.round(h / (w / cols)));
     home = (rows - 2) * cols + cols - 2;
+    moves = jumpsFrom(cols, rows, home);
     tours = findTours(cols, rows, home, scenes.length);
     track.style.height = `${(last * STEP + 1) * h}px`;
     stage.style.setProperty('--cw', `${w / cols}px`);
@@ -223,6 +262,108 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
     nameRaf = requestAnimationFrame(step);
   };
 
+  // The letters are piano keys, low to high.
+  let lastKey = -1;
+  const press = (i: number, delay = 0) => {
+    playNote(i, 0, isDark(), (i / (letters.length - 1)) * 2 - 1, delay);
+    if (stillness.matches) return;
+    letters[i].animate({ top: ['0', '0.05em', '0'] }, { duration: 260, delay: delay * 1000, easing: 'ease-out' });
+  };
+  const stillness = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const labelControls = () => {
+    const dark = isDark();
+    document.querySelectorAll<HTMLElement>('[data-theme-toggle]').forEach(b => {
+      b.querySelector('[data-word]')!.textContent = dark ? 'Dark' : 'Light';
+      b.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+      b.setAttribute('aria-label', b.title);
+    });
+    document.querySelectorAll<HTMLElement>('[data-sound-toggle]').forEach(b => {
+      b.querySelector('[data-word]')!.textContent = sound ? 'Sound on' : 'Sound off';
+      b.title = sound ? 'Turn sound off' : 'Turn sound on, then play the letters of the name';
+      b.setAttribute('aria-label', b.title);
+    });
+    root.classList.toggle('sound-on', sound);
+  };
+
+  const setTheme = (theme?: string) => {
+    if (theme) {
+      root.dataset.theme = theme;
+      save('theme', theme);
+    }
+    labelControls();
+    paintBrowser(Number(knight.dataset.current ?? 0));
+  };
+
+  // The knight tours the screen and leaves the other theme behind on every square it touches.
+  const switchTheme = () => {
+    if (sweeping) return;
+    const theme = isDark() ? 'light' : 'dark';
+    const scene = Number(knight.dataset.current ?? 0);
+    const resting = Math.abs(shown - scene * STEP) < REST / 2 && shown === target();
+    if (!root.classList.contains('stage-on') || !resting || !document.startViewTransition) return setTheme(theme);
+
+    sweeping = true;
+    peekTo = peek = 0;
+    root.classList.add('sweeping');
+    root.style.setProperty('--sweep', 'inset(100%)');
+    const tour = tours[Math.floor(Math.random() * tours.length)];
+    const change = document.startViewTransition(() => setTheme(theme));
+    change.ready.then(() => {
+      const t0 = performance.now();
+      const step = (now: number) => {
+        if (!sweeping) return;
+        const reached = clamp((now - t0) / (SWEEP_MS - 80)) * (tour.length + 2.5);
+        root.style.setProperty('--sweep', squaresPath(tour, reached));
+        placeKnight(tour, reached);
+        hop(tour, reached, scene);
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }).catch(() => {});
+    change.finished.finally(() => {
+      sweeping = false;
+      root.classList.remove('sweeping');
+      root.style.removeProperty('--sweep');
+      draw();
+    });
+  };
+
+  const switchSound = async () => {
+    sound = !sound;
+    save('sound', sound ? 'on' : 'off');
+    labelControls();
+    if (!sound) return;
+    await startSound();
+    // Say hello by playing the name.
+    letters.forEach((_, i) => press(i, 0.05 + i * 0.09));
+    if (root.classList.contains('stage-on') && !nameRaf) sweep();
+  };
+
+  const wireControls = () => {
+    try {
+      sound = localStorage.getItem('sound') === 'on';
+    } catch {}
+    // Browsers only allow sound after a click or key press, even if it was on last time.
+    if (sound) ['pointerup', 'keydown'].forEach(e => addEventListener(e, () => sound && startSound(), { once: true }));
+    document.querySelectorAll('.controls').forEach(c => c.addEventListener('mousedown', e => e.preventDefault()));
+    document.querySelectorAll('[data-theme-toggle]').forEach(b => b.addEventListener('click', switchTheme));
+    document.querySelectorAll('[data-sound-toggle]').forEach(b => b.addEventListener('click', switchSound));
+    darkQuery.addEventListener('change', () => setTheme());
+
+    const key = (e: PointerEvent) => letters.indexOf((e.target as Element).closest('[data-letter]') as HTMLElement);
+    scenes[0].addEventListener('pointermove', e => {
+      const i = e.pointerType === 'mouse' ? key(e) : -1;
+      if (sound && i >= 0 && i !== lastKey) press(i);
+      lastKey = i;
+    });
+    scenes[0].addEventListener('pointerdown', e => {
+      const i = key(e);
+      if (sound && i >= 0) press(i);
+    });
+    setTheme();
+  };
+
   const playIntro = () => {
     const t0 = performance.now();
     intro = 0;
@@ -251,7 +392,14 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
     });
     ['wheel', 'touchstart', 'keydown'].forEach(e => addEventListener(e, stopGlide, { passive: true }));
 
+    const open = (to: number) => {
+      peekTo = to;
+      wake();
+    };
+    knight.addEventListener('pointerenter', e => e.pointerType === 'mouse' && open(1));
+    knight.addEventListener('pointerleave', () => open(0));
     knight.addEventListener('click', () => {
+      open(0);
       const current = Number(knight.dataset.current);
       goTo(current === last ? 0 : current + 1);
     });
@@ -292,5 +440,6 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
     } else if (scrollY < 10) sweep();
   };
 
+  wireControls();
   if (root.classList.contains('stage-on')) begin();
 </script>
