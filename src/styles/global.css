@@ -9,8 +9,8 @@
   --writing: light-dark(#ffb9d0, #9fe5bf);
   --contact-bg: light-dark(#ffd21f, #2b2200);
   --contact: light-dark(#0a3a2c, #ffd21f);
-  --knight-bg: light-dark(#1d0610, #ffe3ec);
-  --knight: light-dark(#fff, #1d0610);
+  --mark-bg: light-dark(#1d0610, #ffe3ec);
+  --mark: light-dark(#fff, #1d0610);
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -90,10 +90,10 @@ body {
   display: none;
 }
 
-/* Staged: scenes are stacked in one sticky screen, and the script reveals them square by square. */
+/* Staged: scenes are stacked in one fixed screen, and the script reveals them square by square. */
 .stage-on #stage {
-  position: sticky;
-  top: 0;
+  position: fixed;
+  inset: 0 0 auto;
   height: 100vh;
   height: 100svh;
   overflow: hidden;
@@ -119,16 +119,42 @@ body {
   height: var(--ch);
   padding: 0;
   border: 0;
-  background: var(--knight-bg);
-  color: var(--knight);
-  font: calc(var(--cw, 80px) * 0.62) / 1 'Apple Symbols', 'Segoe UI Symbol', 'Noto Sans Symbols 2', sans-serif;
+  background: none;
   cursor: pointer;
   will-change: transform;
 }
-#knight span {
+#arrow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+html:not(.stage-on) #arrow {
+  display: none;
+}
+#arrow path {
+  fill: none;
+  stroke: #1f7cff;
+  stroke-width: 9;
+}
+#arrow .tip {
+  fill: #1f7cff;
+  stroke: none;
+}
+#shaft {
+  filter: drop-shadow(0 0 5px #f2efe8) drop-shadow(0 0 2px #f2efe8);
+}
+#knight img {
+  --size: calc(min(var(--cw), var(--ch)) * 1.1);
+  width: var(--size);
+  height: var(--size);
+  margin: -10%;
+  border-radius: 50%;
   transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.6, 1);
 }
-#knight:hover span {
+#knight:hover img {
   transform: translateY(-8%) rotate(-10deg);
 }
 
@@ -183,8 +209,15 @@ h2 {
   letter-spacing: -0.035em;
 }
 h1 {
-  font-size: min(21.5vw, 43vh);
+  font-size: min(16vw, 32vh);
   line-height: 0.8;
+}
+.tagline {
+  margin: 0.9em 0 0;
+  font-size: clamp(1.375rem, min(2.6vw, 4.6vh), 2.75rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 .word {
   display: block;
@@ -192,15 +225,15 @@ h1 {
   font-stretch: 94%;
 }
 h2 {
-  max-width: 13ch;
-  font-size: clamp(2.75rem, min(11.4vw, 19vh), 15rem);
+  max-width: 24ch;
+  font-size: clamp(2rem, min(4.2vw, 7.6vh), 5rem);
   font-stretch: 88%;
-  line-height: 0.94;
+  line-height: 1;
   text-wrap: balance;
 }
 h2.small {
   max-width: none;
-  font-size: clamp(1.5rem, 2.6vw, 2.5rem);
+  font-size: clamp(1.375rem, 2.2vw, 2.25rem);
   font-stretch: 100%;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -208,6 +241,13 @@ h2.small {
 nav {
   display: flex;
   gap: 28px;
+}
+/* The moving knight is the logo. Without it, the logo sits at the top of the page. */
+.stage-on .logo {
+  display: none;
+}
+nav {
+  align-items: center;
 }
 nav a {
   padding-block: 8px;
@@ -219,19 +259,46 @@ nav a {
   text-wrap: balance;
 }
 ul {
-  display: grid;
-  gap: clamp(18px, 3.4vh, 36px);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-li {
-  max-width: 28ch;
-  font-size: clamp(1.375rem, min(3.7vw, 6vh), 3.75rem);
+#writing,
+#contact {
+  justify-content: flex-start;
+}
+#writing .note {
+  margin-top: auto;
+}
+.articles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(12px, 2.4vh, 28px) clamp(28px, 5vw, 80px);
+  max-width: 1500px;
+  font-size: clamp(1.0625rem, min(1.6vw, 2.9vh), 1.75rem);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.articles li {
+  text-wrap: balance;
+}
+.links {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  justify-content: space-between;
+  gap: 24px;
+  font-size: clamp(1.125rem, 1.7vw, 1.75rem);
+}
+h3 {
+  margin: 0 0 8px;
+  font: inherit;
+  opacity: 0.75;
+}
+.links a {
+  display: block;
+  padding-block: 4px;
   font-weight: 700;
-  font-stretch: 88%;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
 }
 a {
   color: inherit;
@@ -253,17 +320,43 @@ li a:hover {
   outline-offset: 4px;
 }
 #knight:focus-visible {
-  outline-color: var(--knight);
-  outline-offset: -8px;
+  outline: none;
+}
+#knight:focus-visible img {
+  outline: 4px solid #fff;
+  box-shadow: 0 0 0 8px #1d0610;
 }
 ::selection {
-  background: var(--knight-bg);
-  color: var(--knight);
+  background: var(--mark-bg);
+  color: var(--mark);
 }
 
+/* Show as many articles as the screen has room for above the knight. */
+@media (min-width: 700px) and (max-height: 720px) {
+  .articles li:nth-child(n + 7) {
+    display: none;
+  }
+}
 @media (max-width: 699px) {
+  h1 {
+    font-size: min(21.5vw, 43vh);
+  }
   h2 {
-    font-size: clamp(2.5rem, 14.5vw, 5rem);
+    font-size: clamp(1.75rem, min(8.6vw, 5.6vh), 3.25rem);
+  }
+  .articles {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    font-size: 1rem;
+  }
+  .links {
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 26px 48px;
+    line-height: 1.35;
+  }
+  h3 {
+    margin-bottom: 2px;
   }
   .note {
     max-width: 62%;
@@ -273,6 +366,30 @@ li a:hover {
     bottom: 8px;
   }
   .controls [data-word] {
+    display: none;
+  }
+}
+@media (max-width: 699px) and (max-height: 800px) {
+  .articles li:nth-child(n + 8) {
+    display: none;
+  }
+}
+@media (max-width: 699px) and (max-height: 620px) {
+  .scene {
+    gap: 20px;
+  }
+  .links {
+    row-gap: 10px;
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+  .links a {
+    padding-block: 2px;
+  }
+  h3 {
+    margin: 0;
+  }
+  .articles li:nth-child(n + 5) {
     display: none;
   }
 }

@@ -4,12 +4,37 @@ import CubeLoader from '../components/CubeLoader.astro';
 import Layout from '../layouts/Layout.astro';
 import { getArticles } from '../lib/feeds';
 
-const articles = await getArticles(3);
+const articles = await getArticles(10);
 
 const GITHUB = 'https://github.com/DhanushNehru';
 const BLOG = 'https://blog.dhanushnehru.got-a.page/';
 const YOUTUBE = 'https://www.youtube.com/@dhanushnehru';
-const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
+
+const LINKS = {
+  Follow: {
+    LinkedIn: 'https://www.linkedin.com/in/dhanushnehru/',
+    X: 'https://x.com/Dhanush_Nehru',
+    Instagram: 'https://www.instagram.com/dhanush_nehru',
+  },
+  'Read and watch': {
+    Blog: BLOG,
+    Medium: 'https://dhanushnehru.medium.com/',
+    YouTube: YOUTUBE,
+  },
+  Code: {
+    GitHub: GITHUB,
+    CodePen: 'https://codepen.io/dhanushnehru',
+  },
+  Talk: {
+    'My chatbot': 'https://chat-portfolio-dhanushnehru.netlify.app/',
+    Topmate: 'https://topmate.io/dhanushnehru',
+  },
+  Support: {
+    'GitHub Sponsors': 'https://github.com/sponsors/DhanushNehru',
+    'Ko-fi': 'https://ko-fi.com/dhanushnehru',
+    'Buy Me a Coffee': 'https://www.buymeacoffee.com/dhanushnehru',
+  },
+};
 ---
 
 <Layout
@@ -22,58 +47,71 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
 
       <section class="scene" id="top">
         <nav aria-label="Main">
+          <img class="logo" src="/logo.png" alt="Dhanush Nehru logo" width="56" height="56" />
           <a href="#work">Work</a>
           <a href="#writing">Writing</a>
           <a href="#contact">Contact</a>
         </nav>
-        <h1 aria-label="Dhanush Nehru">
-          {['Dhanush', 'Nehru'].map(word => (
-            <span class="word" aria-hidden="true">{[...word].map(c => <span data-letter>{c}</span>)}</span>
-          ))}
-        </h1>
+        <div>
+          <h1 aria-label="Dhanush Nehru">
+            {['Dhanush', 'Nehru'].map(word => (
+              <span class="word" aria-hidden="true">{[...word].map(c => <span data-letter>{c}</span>)}</span>
+            ))}
+          </h1>
+          <p class="tagline">Every move. With intent.</p>
+        </div>
         <p class="note">I build, break and hack systems.</p>
         <Controls />
       </section>
 
       <section class="scene" id="work">
-        <h2>I build security tools and give the code away.</h2>
+        <h2>
+          I actively contribute to open-source projects and create educational content to help developers and security
+          enthusiasts along their journey.
+        </h2>
         <p class="note"><a href={GITHUB}>See it on GitHub</a></p>
         <Controls copy />
       </section>
 
       <section class="scene" id="writing">
         <h2 class="small">I write about all things tech.</h2>
-        <ul>
+        <ul class="articles">
           {articles.map(a => <li><a href={a.link}>{a.title}</a></li>)}
         </ul>
         <p class="note"><a href={BLOG}>Read the blog</a><br /><a href={YOUTUBE}>Watch The Curious Guy</a></p>
         <Controls copy />
       </section>
 
-      <section class="scene" id="contact">
-        <h2>Find me on <a href={LINKEDIN}>LinkedIn</a>.</h2>
-        <p class="note">
-          Or <a href="https://chat-portfolio-dhanushnehru.netlify.app/">ask my chatbot</a>. If you like what I make, you can
-          support it on <a href="https://github.com/sponsors/DhanushNehru">GitHub</a>,{' '}
-          <a href="https://ko-fi.com/dhanushnehru" style="white-space:nowrap">Ko-fi</a> or{' '}
-          <a href="https://www.buymeacoffee.com/dhanushnehru">Buy Me a Coffee</a>.
-        </p>
+      <section class="scene" id="contact" aria-label="Contact">
+        <div class="links">
+          {Object.entries(LINKS).map(([group, links]) => (
+            <div>
+              <h3>{group}</h3>
+              <ul>{Object.entries(links).map(([name, url]) => <li><a href={url}>{name}</a></li>)}</ul>
+            </div>
+          ))}
+        </div>
         <Controls copy />
       </section>
 
-      <button type="button" id="knight" aria-label="Next section"><span aria-hidden="true">♞&#xFE0E;</span></button>
+      <!-- The arrow from the logo, drawn to the same measurements so it leaves from its place in the bow. -->
+      <svg id="arrow" viewBox="0 0 512 512" aria-hidden="true">
+        <g id="shaft"><path d="M95 273h340" /><path d="m422 254 19 19-19 19m16-38 19 19-19 19" /><path class="tip" d="m52 273 46-23v46z" /></g>
+      </svg>
+      <button type="button" id="knight" aria-label="Next section"><img src="/logo.png" alt="" width="512" height="512" /></button>
     </div>
   </main>
 </Layout>
 
 <script>
-  import { playNote, startSound } from '../lib/sound';
+  import { playNote, playShot, startSound } from '../lib/sound';
   import { findTours, jumpsFrom } from '../lib/tour';
 
   const root = document.documentElement;
   const track = document.getElementById('track')!;
   const stage = document.getElementById('stage')!;
   const knight = document.getElementById('knight')!;
+  const arrow = document.getElementById('arrow')!;
   const scenes = [...stage.querySelectorAll<HTMLElement>('.scene')];
   const letters = [...stage.querySelectorAll<HTMLElement>('[data-letter]')];
   const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!;
@@ -213,6 +251,23 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
     glide = requestAnimationFrame(step);
   };
 
+  // Dhanush means bow, so the knight shoots as it sets off.
+  const shoot = () => {
+    const from = knight.querySelector('img')!.getBoundingClientRect();
+    const size = from.width;
+    arrow.style.width = arrow.style.height = `${size}px`;
+    const place = (x: number, stretch = 1) => `translate(${x}px, ${from.top}px) scaleX(${stretch})`;
+    arrow.animate(
+      [
+        { transform: place(from.left), opacity: 1, easing: 'cubic-bezier(0.3, 0, 0.6, 1)' },
+        { transform: place(from.left + size * 0.14), opacity: 1, offset: 0.22, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
+        { transform: place(-size * 2, 1.6), opacity: 1 },
+      ],
+      { duration: 620 },
+    );
+    if (sound) setTimeout(playShot, 130);
+  };
+
   const layout = () => {
     if (stage.clientWidth === w && stage.clientHeight === h) return;
     const keep = h ? scrollY / h : 0;
@@ -234,7 +289,7 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
   // Very short windows can't hold a scene, so those get the ordinary stacked page.
   const fits = () => {
     const box = knight.getBoundingClientRect();
-    return scenes.every(s => s.scrollHeight <= s.clientHeight + 1) && box.width > 0;
+    return h >= 480 && scenes.every(s => s.scrollHeight <= s.clientHeight + 1) && box.width > 0;
   };
   const unstage = () => {
     root.classList.remove('stage-on', 'loading');
@@ -329,15 +384,26 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
     });
   };
 
+  const playName = () => {
+    letters.forEach((_, i) => press(i, 0.05 + i * 0.09));
+    if (root.classList.contains('stage-on') && !nameRaf) sweep();
+  };
+
+  // Plays the name on every load. Browsers that block this let it through at the first tap, click or key
+  // press. If that press already set the knight moving, its tune is enough.
+  const greet = async () => {
+    if (!sound) return;
+    await startSound();
+    setTimeout(() => sound && scrollY < 2 && !sweeping && playName(), 120);
+  };
+
   const switchSound = async () => {
     sound = !sound;
     save('sound', sound ? 'on' : 'off');
     labelControls();
     if (!sound) return;
     await startSound();
-    // Say hello by playing the name.
-    letters.forEach((_, i) => press(i, 0.05 + i * 0.09));
-    if (root.classList.contains('stage-on') && !nameRaf) sweep();
+    playName();
   };
 
   const wireControls = () => {
@@ -376,6 +442,7 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
       if (intro < 1) return requestAnimationFrame(step);
       root.classList.remove('loading');
       sweep();
+      greet();
     };
     requestAnimationFrame(step);
   };
@@ -403,6 +470,7 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
     knight.addEventListener('pointerleave', () => open(0));
     knight.addEventListener('click', () => {
       open(0);
+      shoot();
       const current = Number(knight.dataset.current);
       goTo(current === last ? 0 : current + 1);
     });
@@ -445,4 +513,5 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
 
   wireControls();
   if (root.classList.contains('stage-on')) begin();
+  if (!root.classList.contains('loading')) greet();
 </script>
