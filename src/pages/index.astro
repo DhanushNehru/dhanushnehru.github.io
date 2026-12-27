@@ -101,7 +101,7 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
   let peek = 0; // 0 to 1: how far those squares are open while the knight is hovered
   let peekTo = 0;
   let sweeping = false; // the knight is busy changing the theme
-  let sound = false;
+  let sound = true;
   let lastHop = 0;
 
   const darkQuery = matchMedia('(prefers-color-scheme: dark)');
@@ -342,10 +342,13 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
 
   const wireControls = () => {
     try {
-      sound = localStorage.getItem('sound') === 'on';
+      sound = localStorage.getItem('sound') !== 'off';
     } catch {}
-    // Browsers only allow sound after a click or key press, even if it was on last time.
-    if (sound) ['pointerup', 'keydown'].forEach(e => addEventListener(e, () => sound && startSound(), { once: true }));
+    // Sound is on unless the visitor turned it off, but browsers keep it silent until a tap, click or key press.
+    // Phones can also pause it when the visitor switches apps, so every tap makes sure it is running.
+    ['pointerup', 'touchend', 'keydown'].forEach(e =>
+      addEventListener(e, () => sound && startSound(), { capture: true, passive: true }),
+    );
     document.querySelectorAll('.controls').forEach(c => c.addEventListener('mousedown', e => e.preventDefault()));
     document.querySelectorAll('[data-theme-toggle]').forEach(b => b.addEventListener('click', switchTheme));
     document.querySelectorAll('[data-sound-toggle]').forEach(b => b.addEventListener('click', switchSound));
