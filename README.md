@@ -13,7 +13,7 @@ npm run dev      # http://localhost:4321
 npm run build    # type-check and build to dist/
 ```
 
-Latest Medium articles and YouTube videos are fetched at build time (`src/lib/feeds.ts`).
+The latest Medium articles are fetched at build time (`src/lib/feeds.ts`).
 
 ## Deployment
 

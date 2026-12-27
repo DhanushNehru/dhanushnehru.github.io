@@ -19,35 +19,45 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="theme-color" content="#ffb9d0" />
 
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL('/logo.png', Astro.site)} />
     <meta name="twitter:card" content="summary" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Fira+Code:wght@400;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap"
       rel="stylesheet"
     />
 
-    <!-- Decide on the cube loader before first paint. If its script never runs, reveal the page anyway. -->
+    <!-- Runs before first paint. Without JS, or with reduced motion, the scenes are an ordinary stacked page. -->
     <script is:inline>
       (() => {
         const root = document.documentElement;
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          root.classList.add('ready');
-          return;
-        }
-        root.classList.add('loading');
-        setTimeout(() => root.classList.replace('loading', 'ready'), 8000);
+        root.classList.add('js');
+        try {
+          const theme = localStorage.getItem('theme');
+          if (theme) root.dataset.theme = theme;
+        } catch {}
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        root.classList.add('stage-on');
+        let seen = false;
+        try {
+          seen = sessionStorage.getItem('cube') === '1';
+          sessionStorage.setItem('cube', '1');
+        } catch {}
+        if (!seen && !location.hash) root.classList.add('loading');
+        // If the page script never starts, fall back to the stacked page.
+        setTimeout(() => window.stageReady || root.classList.remove('stage-on', 'loading'), 5000);
       })();
     </script>
   </head>
-  <body class="bg-chess-black text-chess-light selection:bg-chess-accent selection:text-white">
+  <body>
     <slot />
   </body>
 </html>

@@ -1,81 +1,353 @@
-@import "tailwindcss";
-
-@theme {
-  --color-chess-black: #0a0a0a;
-  --color-chess-dark: #1a1a1a;
-  --color-chess-gray: #333333;
-  --color-chess-light: #f5f5f5;
-  --color-chess-white: #ffffff;
-  --color-chess-accent: #4f46e5;
-
-  --font-sans: 'Inter', sans-serif;
-  --font-mono: 'Fira Code', monospace;
+/* Light and dark. Follows the device until the visitor picks one. */
+:root {
+  color-scheme: light dark;
+  --name-bg: light-dark(#ffb9d0, #1d0610);
+  --name: light-dark(#7d0020, #ff9dbd);
+  --work-bg: light-dark(#c4002b, #56000f);
+  --work: light-dark(#ffe3ec, #ffb3c4);
+  --writing-bg: light-dark(#0a3a2c, #04211a);
+  --writing: light-dark(#ffb9d0, #9fe5bf);
+  --contact-bg: light-dark(#ffd21f, #2b2200);
+  --contact: light-dark(#0a3a2c, #ffd21f);
+  --knight-bg: light-dark(#1d0610, #ffe3ec);
+  --knight: light-dark(#fff, #1d0610);
 }
-
-@utility bg-chess-pattern {
-  background-image: url('data:image/svg+xml,%3Csvg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"%3E%3Cpath d="M20 20h20v20H20zM0 0h20v20H0z" fill="%231a1a1a" fill-opacity="0.4" fill-rule="evenodd"/%3E%3C/svg%3E');
+:root[data-theme='light'] {
+  color-scheme: light;
 }
-
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 html {
-  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  background: var(--name-bg);
 }
-
-body {
-  overflow-x: hidden;
-}
-
-/* Keep the page still while the cube loader is up */
-html.loading body {
+html.loading {
   overflow: hidden;
 }
+body {
+  margin: 0;
+  font: 500 clamp(1.0625rem, 1.35vw, 1.375rem) / 1.45 Archivo, 'Helvetica Neue', Arial, sans-serif;
+}
 
-/* Entrance animations. Elements stay visible when JS is off (no class on <html>). */
-@keyframes reveal {
-  from {
-    opacity: 0;
-    translate: var(--reveal-x, 0) var(--reveal-y, 0);
-    scale: var(--reveal-scale, 1);
+/* The new theme is drawn on top of the old one, and the script opens it square by square. */
+.sweeping #knight {
+  view-transition-name: knight;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(knight) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: hold 1.3s;
+  clip-path: var(--sweep);
+}
+@keyframes hold {
+  from,
+  to {
+    opacity: 1;
   }
 }
 
-[data-reveal] { --reveal-y: 20px; }
-[data-reveal="left"] { --reveal-x: -20px; --reveal-y: 0; }
-[data-reveal="right"] { --reveal-x: 20px; --reveal-y: 0; }
-[data-reveal="scale"] { --reveal-y: 0; --reveal-scale: 0.8; }
-[data-reveal="pop"] { --reveal-y: 0; --reveal-scale: 0.95; }
-
-html.loading [data-reveal],
-html.ready [data-reveal][data-scroll]:not(.is-visible) {
-  opacity: 0;
+/* Scenes. On their own they are a normal page of full-height sections. */
+.scene {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(20px, 3vw, 44px);
+}
+#top {
+  background: var(--name-bg);
+  color: var(--name);
+}
+#work {
+  background: var(--work-bg);
+  color: var(--work);
+}
+#writing {
+  background: var(--writing-bg);
+  color: var(--writing);
+}
+#contact {
+  background: var(--contact-bg);
+  color: var(--contact);
+}
+#knight {
+  display: none;
 }
 
-html.ready [data-reveal]:not([data-scroll]),
-html.ready [data-reveal].is-visible {
-  animation: reveal 0.5s ease-out var(--delay, 0ms) both;
+/* Staged: scenes are stacked in one sticky screen, and the script reveals them square by square. */
+.stage-on #stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+.stage-on .scene {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+}
+.stage-on .scene:not(#top) {
+  clip-path: inset(100%);
+}
+.loading #top {
+  clip-path: inset(100%);
+}
+.stage-on #knight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: var(--cw);
+  height: var(--ch);
+  padding: 0;
+  border: 0;
+  background: var(--knight-bg);
+  color: var(--knight);
+  font: calc(var(--cw, 80px) * 0.62) / 1 'Apple Symbols', 'Segoe UI Symbol', 'Noto Sans Symbols 2', sans-serif;
+  cursor: pointer;
+  will-change: transform;
+}
+#knight span {
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+#knight:hover span {
+  transform: translateY(-8%) rotate(-10deg);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+.controls {
+  display: none;
+  position: absolute;
+  right: calc(clamp(20px, 3vw, 44px) - 12px);
+  bottom: calc(clamp(20px, 3vw, 44px) - 10px);
+}
+.js .controls:not(.copy),
+.stage-on .controls.copy {
+  display: flex;
+}
+.controls button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.controls button:hover [data-word] {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+[data-sound-toggle] [data-word] {
+  min-width: 5.1em;
+  text-align: left;
+}
+.controls svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.sound-on .off,
+:root:not(.sound-on) .on {
+  display: none;
+}
+[data-letter] {
+  position: relative;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-weight: 850;
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: min(16vw, 32vh);
+  line-height: 0.8;
+}
+.word {
+  display: block;
+  white-space: nowrap;
+  font-stretch: 94%;
+}
+h2 {
+  max-width: 16ch;
+  font-size: clamp(2.25rem, min(5.4vw, 10vh), 6.5rem);
+  font-stretch: 88%;
+  line-height: 0.94;
+  text-wrap: balance;
+}
+h2.small {
+  max-width: none;
+  font-size: clamp(1.375rem, 2.2vw, 2.25rem);
+  font-stretch: 100%;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+nav {
+  display: flex;
+  gap: 28px;
+}
+nav a {
+  padding-block: 8px;
+  text-decoration: none;
+}
+.note {
+  max-width: min(36ch, 58%);
+  margin: 0;
+  text-wrap: balance;
+}
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#writing,
+#contact {
+  justify-content: flex-start;
+}
+#writing .note {
+  margin-top: auto;
+}
+.articles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(12px, 2.4vh, 28px) clamp(28px, 5vw, 80px);
+  max-width: 1500px;
+  font-size: clamp(1.0625rem, min(1.6vw, 2.9vh), 1.75rem);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.articles li {
+  text-wrap: balance;
+}
+.links {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: clamp(0px, 4vh, 48px);
+}
+h3 {
+  margin: 0 0 8px;
+  font: inherit;
+  opacity: 0.75;
+}
+.links a {
+  display: block;
+  padding-block: 4px;
+  font-weight: 700;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.14em;
+}
+li a {
+  text-decoration-color: transparent;
+  transition: text-decoration-color 0.25s;
+}
+nav a:hover,
+li a:hover {
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 0.07em;
+}
+:focus-visible {
+  outline: 4px solid currentColor;
+  outline-offset: 4px;
+}
+#knight:focus-visible {
+  outline-color: var(--knight);
+  outline-offset: -8px;
+}
+::selection {
+  background: var(--knight-bg);
+  color: var(--knight);
+}
+
+/* Show as many articles as the screen has room for above the knight. */
+@media (min-width: 700px) and (max-height: 720px) {
+  .articles li:nth-child(n + 7) {
+    display: none;
   }
-
-  [data-reveal] {
-    animation: none !important;
-    opacity: 1 !important;
+}
+@media (max-width: 699px) {
+  h1 {
+    font-size: min(21.5vw, 43vh);
+  }
+  h2 {
+    font-size: clamp(2rem, 10.5vw, 4rem);
+  }
+  .articles {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    font-size: 1rem;
+  }
+  .links {
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 18px 56px;
+    margin-top: 0;
+    line-height: 1.35;
+  }
+  h3 {
+    margin-bottom: 2px;
+  }
+  .note {
+    max-width: 62%;
+  }
+  .controls {
+    right: 8px;
+    bottom: 8px;
+  }
+  .controls [data-word] {
+    display: none;
   }
 }
-
-/* Custom Scrollbar for a sleek look */
-::-webkit-scrollbar {
-  width: 8px;
+@media (max-width: 699px) and (max-height: 800px) {
+  .articles li:nth-child(n + 8) {
+    display: none;
+  }
 }
-::-webkit-scrollbar-track {
-  background: #0a0a0a;
-}
-::-webkit-scrollbar-thumb {
-  background: #333333;
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #4f46e5;
+@media (max-width: 699px) and (max-height: 620px) {
+  .scene {
+    gap: 20px;
+  }
+  .links {
+    row-gap: 10px;
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+  .links a {
+    padding-block: 2px;
+  }
+  h3 {
+    margin: 0;
+  }
+  .articles li:nth-child(n + 5) {
+    display: none;
+  }
 }

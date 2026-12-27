@@ -1,0 +1,20 @@
+---
+// Every scene carries its own copy, so the controls change colour square by square with the scene.
+// Only the first copy is offered to keyboards and screen readers.
+interface Props {
+  copy?: boolean;
+}
+const { copy = false } = Astro.props;
+const hidden = copy ? ({ tabindex: -1, 'aria-hidden': 'true' } as const) : {};
+---
+
+<div class:list={['controls', { copy }]}>
+  <button type="button" data-theme-toggle {...hidden}>
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1 1h18v18H1z" fill="none" stroke="currentColor" stroke-width="2" /><path class="half" d="M1 19 19 1v18z" fill="currentColor" /></svg>
+    <span data-word>Light</span>
+  </button>
+  <button type="button" data-sound-toggle {...hidden}>
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M0 6h4l6-5v18l-6-5H0z" fill="currentColor" /><path class="on" d="M13 6q3 4 0 8M16 3q5 7 0 14" fill="none" stroke="currentColor" stroke-width="2" /><path class="off" d="m13 7 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+    <span data-word>Sound on</span>
+  </button>
+</div>
