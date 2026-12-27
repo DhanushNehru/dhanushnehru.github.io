@@ -53,6 +53,7 @@ const LINKS = {
 
       <section class="scene" id="top">
         <nav aria-label="Main">
+          <img class="logo" src="/logo.png" alt="Dhanush Nehru logo" width="56" height="56" />
           <a href="#work">Work</a>
           <a href="#writing">Writing</a>
           <a href="#contact">Contact</a>
@@ -94,19 +95,24 @@ const LINKS = {
         <Controls copy />
       </section>
 
-      <button type="button" id="knight" aria-label="Next section"><span aria-hidden="true">♞&#xFE0E;</span></button>
+      <!-- The arrow from the logo, drawn to the same measurements so it leaves from its place in the bow. -->
+      <svg id="arrow" viewBox="0 0 512 512" aria-hidden="true">
+        <g id="shaft"><path d="M95 273h340" /><path d="m422 254 19 19-19 19m16-38 19 19-19 19" /><path class="tip" d="m52 273 46-23v46z" /></g>
+      </svg>
+      <button type="button" id="knight" aria-label="Next section"><img src="/logo.png" alt="" width="512" height="512" /></button>
     </div>
   </main>
 </Layout>
 
 <script>
-  import { playNote, startSound } from '../lib/sound';
+  import { playNote, playShot, startSound } from '../lib/sound';
   import { findTours, jumpsFrom } from '../lib/tour';
 
   const root = document.documentElement;
   const track = document.getElementById('track')!;
   const stage = document.getElementById('stage')!;
   const knight = document.getElementById('knight')!;
+  const arrow = document.getElementById('arrow')!;
   const scenes = [...stage.querySelectorAll<HTMLElement>('.scene')];
   const letters = [...stage.querySelectorAll<HTMLElement>('[data-letter]')];
   const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!;
@@ -246,6 +252,23 @@ const LINKS = {
     glide = requestAnimationFrame(step);
   };
 
+  // Dhanush means bow, so the knight shoots as it sets off.
+  const shoot = () => {
+    const from = knight.querySelector('img')!.getBoundingClientRect();
+    const size = from.width;
+    arrow.style.width = arrow.style.height = `${size}px`;
+    const place = (x: number, stretch = 1) => `translate(${x}px, ${from.top}px) scaleX(${stretch})`;
+    arrow.animate(
+      [
+        { transform: place(from.left), opacity: 1, easing: 'cubic-bezier(0.3, 0, 0.6, 1)' },
+        { transform: place(from.left + size * 0.14), opacity: 1, offset: 0.22, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
+        { transform: place(-size * 2, 1.6), opacity: 1 },
+      ],
+      { duration: 620 },
+    );
+    if (sound) setTimeout(playShot, 130);
+  };
+
   const layout = () => {
     if (stage.clientWidth === w && stage.clientHeight === h) return;
     const keep = h ? scrollY / h : 0;
@@ -267,7 +290,7 @@ const LINKS = {
   // Very short windows can't hold a scene, so those get the ordinary stacked page.
   const fits = () => {
     const box = knight.getBoundingClientRect();
-    return scenes.every(s => s.scrollHeight <= s.clientHeight + 1) && box.width > 0;
+    return h >= 480 && scenes.every(s => s.scrollHeight <= s.clientHeight + 1) && box.width > 0;
   };
   const unstage = () => {
     root.classList.remove('stage-on', 'loading');
@@ -362,15 +385,26 @@ const LINKS = {
     });
   };
 
+  const playName = () => {
+    letters.forEach((_, i) => press(i, 0.05 + i * 0.09));
+    if (root.classList.contains('stage-on') && !nameRaf) sweep();
+  };
+
+  // Plays the name on every load. Browsers that block this let it through at the first tap, click or key
+  // press. If that press already set the knight moving, its tune is enough.
+  const greet = async () => {
+    if (!sound) return;
+    await startSound();
+    setTimeout(() => sound && scrollY < 2 && !sweeping && playName(), 120);
+  };
+
   const switchSound = async () => {
     sound = !sound;
     save('sound', sound ? 'on' : 'off');
     labelControls();
     if (!sound) return;
     await startSound();
-    // Say hello by playing the name.
-    letters.forEach((_, i) => press(i, 0.05 + i * 0.09));
-    if (root.classList.contains('stage-on') && !nameRaf) sweep();
+    playName();
   };
 
   const wireControls = () => {
@@ -409,6 +443,7 @@ const LINKS = {
       if (intro < 1) return requestAnimationFrame(step);
       root.classList.remove('loading');
       sweep();
+      greet();
     };
     requestAnimationFrame(step);
   };
@@ -436,6 +471,7 @@ const LINKS = {
     knight.addEventListener('pointerleave', () => open(0));
     knight.addEventListener('click', () => {
       open(0);
+      shoot();
       const current = Number(knight.dataset.current);
       goTo(current === last ? 0 : current + 1);
     });
@@ -478,4 +514,5 @@ const LINKS = {
 
   wireControls();
   if (root.classList.contains('stage-on')) begin();
+  if (!root.classList.contains('loading')) greet();
 </script>

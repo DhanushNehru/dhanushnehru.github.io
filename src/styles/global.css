@@ -9,8 +9,8 @@
   --writing: light-dark(#ffb9d0, #9fe5bf);
   --contact-bg: light-dark(#ffd21f, #2b2200);
   --contact: light-dark(#0a3a2c, #ffd21f);
-  --knight-bg: light-dark(#1d0610, #ffe3ec);
-  --knight: light-dark(#fff, #1d0610);
+  --mark-bg: light-dark(#1d0610, #ffe3ec);
+  --mark: light-dark(#fff, #1d0610);
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -90,10 +90,10 @@ body {
   display: none;
 }
 
-/* Staged: scenes are stacked in one sticky screen, and the script reveals them square by square. */
+/* Staged: scenes are stacked in one fixed screen, and the script reveals them square by square. */
 .stage-on #stage {
-  position: sticky;
-  top: 0;
+  position: fixed;
+  inset: 0 0 auto;
   height: 100vh;
   height: 100svh;
   overflow: hidden;
@@ -119,16 +119,42 @@ body {
   height: var(--ch);
   padding: 0;
   border: 0;
-  background: var(--knight-bg);
-  color: var(--knight);
-  font: calc(var(--cw, 80px) * 0.62) / 1 'Apple Symbols', 'Segoe UI Symbol', 'Noto Sans Symbols 2', sans-serif;
+  background: none;
   cursor: pointer;
   will-change: transform;
 }
-#knight span {
+#arrow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+html:not(.stage-on) #arrow {
+  display: none;
+}
+#arrow path {
+  fill: none;
+  stroke: #1f7cff;
+  stroke-width: 9;
+}
+#arrow .tip {
+  fill: #1f7cff;
+  stroke: none;
+}
+#shaft {
+  filter: drop-shadow(0 0 5px #f2efe8) drop-shadow(0 0 2px #f2efe8);
+}
+#knight img {
+  --size: calc(min(var(--cw), var(--ch)) * 1.1);
+  width: var(--size);
+  height: var(--size);
+  margin: -10%;
+  border-radius: 50%;
   transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.6, 1);
 }
-#knight:hover span {
+#knight:hover img {
   transform: translateY(-8%) rotate(-10deg);
 }
 
@@ -209,6 +235,13 @@ nav {
   display: flex;
   gap: 28px;
 }
+/* The moving knight is the logo. Without it, the logo sits at the top of the page. */
+.stage-on .logo {
+  display: none;
+}
+nav {
+  align-items: center;
+}
 nav a {
   padding-block: 8px;
   text-decoration: none;
@@ -280,12 +313,15 @@ li a:hover {
   outline-offset: 4px;
 }
 #knight:focus-visible {
-  outline-color: var(--knight);
-  outline-offset: -8px;
+  outline: none;
+}
+#knight:focus-visible img {
+  outline: 4px solid #fff;
+  box-shadow: 0 0 0 8px #1d0610;
 }
 ::selection {
-  background: var(--knight-bg);
-  color: var(--knight);
+  background: var(--mark-bg);
+  color: var(--mark);
 }
 
 /* Show as many articles as the screen has room for above the knight. */
