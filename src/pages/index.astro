@@ -4,12 +4,43 @@ import CubeLoader from '../components/CubeLoader.astro';
 import Layout from '../layouts/Layout.astro';
 import { getArticles } from '../lib/feeds';
 
-const articles = await getArticles(3);
+const articles = await getArticles(10);
 
 const GITHUB = 'https://github.com/DhanushNehru';
 const BLOG = 'https://blog.dhanushnehru.got-a.page/';
 const YOUTUBE = 'https://www.youtube.com/@dhanushnehru';
 const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
+
+const LINKS = {
+  Follow: {
+    X: 'https://x.com/Dhanush_Nehru',
+    Instagram: 'https://www.instagram.com/dhanush_nehru',
+    Telegram: 'https://t.me/DhanushNehru',
+    Discord: 'https://discord.gg/Yn9g6KuWyA',
+  },
+  'Read and watch': {
+    Blog: BLOG,
+    Medium: 'https://dhanushnehru.medium.com/',
+    'Dev.to': 'https://dev.to/dhanushnehru',
+    Hashnode: 'https://hashnode.com/@dhanushnehru',
+    YouTube: YOUTUBE,
+  },
+  Code: {
+    GitHub: GITHUB,
+    CodePen: 'https://codepen.io/dhanushnehru',
+    TryHackMe: 'https://tryhackme.com/p/dhanushnehru',
+  },
+  Talk: {
+    Email: 'mailto:dhanushnehrustudio@gmail.com',
+    'My chatbot': 'https://chat-portfolio-dhanushnehru.netlify.app/',
+    Topmate: 'https://topmate.io/dhanushnehru',
+  },
+  Support: {
+    'GitHub Sponsors': 'https://github.com/sponsors/DhanushNehru',
+    'Ko-fi': 'https://ko-fi.com/dhanushnehru',
+    'Buy Me a Coffee': 'https://www.buymeacoffee.com/dhanushnehru',
+  },
+};
 ---
 
 <Layout
@@ -43,7 +74,7 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
 
       <section class="scene" id="writing">
         <h2 class="small">I write about all things tech.</h2>
-        <ul>
+        <ul class="articles">
           {articles.map(a => <li><a href={a.link}>{a.title}</a></li>)}
         </ul>
         <p class="note"><a href={BLOG}>Read the blog</a><br /><a href={YOUTUBE}>Watch The Curious Guy</a></p>
@@ -52,12 +83,14 @@ const LINKEDIN = 'https://www.linkedin.com/in/dhanushnehru/';
 
       <section class="scene" id="contact">
         <h2>Find me on <a href={LINKEDIN}>LinkedIn</a>.</h2>
-        <p class="note">
-          Or <a href="https://chat-portfolio-dhanushnehru.netlify.app/">ask my chatbot</a>. If you like what I make, you can
-          support it on <a href="https://github.com/sponsors/DhanushNehru">GitHub</a>,{' '}
-          <a href="https://ko-fi.com/dhanushnehru" style="white-space:nowrap">Ko-fi</a> or{' '}
-          <a href="https://www.buymeacoffee.com/dhanushnehru">Buy Me a Coffee</a>.
-        </p>
+        <div class="links">
+          {Object.entries(LINKS).map(([group, links]) => (
+            <div>
+              <h3>{group}</h3>
+              <ul>{Object.entries(links).map(([name, url]) => <li><a href={url}>{name}</a></li>)}</ul>
+            </div>
+          ))}
+        </div>
         <Controls copy />
       </section>
 
