@@ -58,11 +58,14 @@ const LINKS = {
           <a href="#writing">Writing</a>
           <a href="#contact">Contact</a>
         </nav>
-        <h1 aria-label="Dhanush Nehru">
-          {['Dhanush', 'Nehru'].map(word => (
-            <span class="word" aria-hidden="true">{[...word].map(c => <span data-letter>{c}</span>)}</span>
-          ))}
-        </h1>
+        <div>
+          <h1 aria-label="Dhanush Nehru">
+            {['Dhanush', 'Nehru'].map(word => (
+              <span class="word" aria-hidden="true">{[...word].map(c => <span data-letter>{c}</span>)}</span>
+            ))}
+          </h1>
+          <p class="tagline">Every move. With intent.</p>
+        </div>
         <p class="note">I build, break and hack systems.</p>
         <Controls />
       </section>
