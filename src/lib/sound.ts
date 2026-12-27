@@ -37,6 +37,36 @@ export const startSound = () => {
   return ctx.resume();
 };
 
+/** A bowstring let go, and the arrow rushing away to the left. */
+export const playShot = () => {
+  if (!ctx || ctx.state !== 'running') return;
+  const at = ctx.currentTime;
+  const string = ctx.createOscillator();
+  const stringGain = ctx.createGain();
+  string.type = 'triangle';
+  string.frequency.setValueAtTime(240, at);
+  string.frequency.exponentialRampToValueAtTime(95, at + 0.22);
+  stringGain.gain.setValueAtTime(0.7, at);
+  stringGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.3);
+  string.connect(stringGain).connect(out);
+  string.start(at);
+  string.stop(at + 0.3);
+
+  const air = ctx.createBufferSource();
+  const band = ctx.createBiquadFilter();
+  const airGain = ctx.createGain();
+  const side = ctx.createStereoPanner();
+  air.buffer = noise(0.5, 1.5);
+  band.type = 'bandpass';
+  band.frequency.setValueAtTime(2600, at);
+  band.frequency.exponentialRampToValueAtTime(700, at + 0.5);
+  airGain.gain.value = 0.5;
+  side.pan.setValueAtTime(0.6, at);
+  side.pan.linearRampToValueAtTime(-1, at + 0.45);
+  air.connect(band).connect(airGain).connect(side).connect(out);
+  air.start(at);
+};
+
 /** Plays step `degree` of the scene's scale. `pan` runs from -1 (left) to 1 (right). */
 export const playNote = (degree: number, scene: number, dark: boolean, pan = 0, delay = 0) => {
   if (!ctx || ctx.state !== 'running') return;
